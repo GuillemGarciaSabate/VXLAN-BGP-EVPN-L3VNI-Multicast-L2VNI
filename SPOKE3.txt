@@ -1,0 +1,77 @@
+###############SPOKE3############
+#############MULTICAST##########
+conf t
+!
+hostname SPOKE3
+!
+ip route 1.1.1.1 255.255.255.255 10.10.0.5
+ip route 2.2.2.2 255.255.255.255 10.10.0.5
+ip route 10.10.0.0  255.255.255.252 10.10.0.5
+!
+int lo10
+ip address 130.130.130.130 255.255.255.255
+no shutdown
+exit
+!
+int lo20
+ip address 140.140.140.140 255.255.255.255
+no shutdown
+exit
+!
+int gi1
+no shutdown
+exit
+!
+int gi2
+no shutdown
+ip address 10.10.0.6 255.255.255.252
+exit
+!
+int lo0
+no shutdown
+ip add 3.3.3.3 255.255.255.255
+exit
+!
+ip multicast-routing distributed
+ip pim bidir-enable
+!
+int gi2
+ip pim sparse-mode
+exit
+!
+int lo0
+ip pim sparse-mode
+exit
+!
+ip pim rp-address 1.1.1.1 bidir
+!
+##############SPOKE3############
+################BGP#############
+router bgp 65550
+ neighbor 1.1.1.1 remote-as 65550
+ neighbor 1.1.1.1 update-source Loopback0
+ !
+ address-family ipv4
+  neighbor 1.1.1.1 activate
+  neighbor 1.1.1.1 next-hop-self
+  neighbor 1.1.1.1 soft-reconfiguration inbound
+  network 130.130.130.130 mask 255.255.255.255
+  network 140.140.140.140 mask 255.255.255.255
+###############SPOKE3############
+###############VXLAN#############
+interface nve 1
+no shutdown
+source-interface lo0
+member vni 5010 mcast-group 239.007.007.007
+!
+bridge-domain 1
+member vni 5010
+member gi1 service-instance 1
+!
+interface gi1
+service instance 1 ethernet
+encapsulation untagged
+exit
+exit
+!
+
